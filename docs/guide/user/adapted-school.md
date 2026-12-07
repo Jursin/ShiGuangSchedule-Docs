@@ -5,7 +5,7 @@ createTime: 2026/03/04 20:21:35
 
 > 适配脚本仓库：[ShiGuangSchedule/shiguang_warehouse](https://github.com/ShiGuangSchedule/shiguang_warehouse)
 >
-> 本页面由脚本自动同步，最后更新于：`2026/12/04 07:43:07`
+> 本页面由脚本自动同步，最后更新于：`2026/12/07 14:09:21`
 
 ## <Icon name="entypo:tools" /> 通用工具与教务
 
@@ -46,7 +46,7 @@ createTime: 2026/03/04 20:21:35
 - [重庆电子科技职业大学](https://github.com/ShiGuangSchedule/shiguang_warehouse/tree/main/resources/CQUET/adapters.yaml)
 - [重庆工程学院](https://github.com/ShiGuangSchedule/shiguang_warehouse/tree/main/resources/CQIE/adapters.yaml)
 - [重庆工商职业学院](https://github.com/ShiGuangSchedule/shiguang_warehouse/tree/main/resources/CQTBI/adapters.yaml)
-- [重庆航天职业技术学院](https://github.com/ShiGuangSchedule/shiguang_warehouse/tree/main/resources/CQEPC/adapters.yaml)
+- [重庆航天职业技术学院](https://github.com/ShiGuangSchedule/shiguang_warehouse/tree/main/resources/CQHT/adapters.yaml)
 - [重庆化工职业学院](https://github.com/ShiGuangSchedule/shiguang_warehouse/tree/main/resources/CQCIVC/adapters.yaml)
 - [重庆交通大学](https://github.com/ShiGuangSchedule/shiguang_warehouse/tree/main/resources/CQJTU/adapters.yaml)
 - [重庆科技大学](https://github.com/ShiGuangSchedule/shiguang_warehouse/tree/main/resources/CQUST/adapters.yaml)
@@ -294,6 +294,7 @@ createTime: 2026/03/04 20:21:35
 ### Y
 - [燕山大学](https://github.com/ShiGuangSchedule/shiguang_warehouse/tree/main/resources/YSU/adapters.yaml)
 - [扬州大学](https://github.com/ShiGuangSchedule/shiguang_warehouse/tree/main/resources/YZU/adapters.yaml)
+- [扬州职业技术大学](https://github.com/ShiGuangSchedule/shiguang_warehouse/tree/main/resources/YZPC/adapters.yaml)
 - [伊犁师范大学](https://github.com/ShiGuangSchedule/shiguang_warehouse/tree/main/resources/YLNU/adapters.yaml)
 - [宜宾学院](https://github.com/ShiGuangSchedule/shiguang_warehouse/tree/main/resources/YIBINU/adapters.yaml)
 - [云南财经大学](https://github.com/ShiGuangSchedule/shiguang_warehouse/tree/main/resources/YNUFE/adapters.yaml)
