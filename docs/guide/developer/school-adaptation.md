@@ -64,6 +64,10 @@ createTime: 2026/03/04 20:23:00
 课表配置
 :::
 
+::: field @comboSchedule type="comboSchedule" optional
+组合作息配置（多套公共作息按日期生效），通过 `saveComboSchedule` 导入；全量 JSON 导入时也可直接放入该字段
+:::
+
 ### 课程表（courses）
 
 :::: field-group
@@ -96,7 +100,7 @@ createTime: 2026/03/04 20:23:00
 :::
 
 ::: field @color type="int" optional
-课程格子颜色，由程序自动生成，且依赖软件内部颜色方案配置，插件输出时建议省略
+课程格子颜色。通过桥接导入（`saveImportedCourses`）时会被强制忽略并置空，由应用自动配色；仅在全量 JSON 导入/导出中生效，插件输出时建议省略
 :::
 
 ::: field @weeks type="list<int>" required
@@ -104,7 +108,11 @@ createTime: 2026/03/04 20:23:00
 :::
 
 ::: field @remark type="string" optional default="null"
-课程备注，字符数限制 300
+课程备注，字符数限制 300。通过桥接导入（`saveImportedCourses`）时会被强制忽略并置空
+:::
+
+::: field @credit type="float" optional
+课程学分
 :::
 
 ::: field @isCustomTime type="boolean" optional default="false"
@@ -136,7 +144,7 @@ createTime: 2026/03/04 20:23:00
 :::
 
 ::: field @alias type="string" optional
-时间段别名，如"早自习"，字符数限制 5
+时间段别名，如"早自习"，字符数限制 5。通过桥接导入（`savePresetTimeSlots` / `saveComboSchedule`）时会被强制忽略并置空
 :::
 ::::
 
@@ -164,20 +172,69 @@ createTime: 2026/03/04 20:23:00
 :::
 ::::
 
+### 组合作息（comboSchedule）
+
+用于在一个课表中按日期区间切换多套公共作息（如夏季作息 / 冬季作息）。
+
+:::: field-group
+::: field @name type="string" optional
+作息方案名称，未提供时默认使用当前课表名称
+:::
+
+::: field @publicSchedules type="list<publicSchedule>" required
+公共作息模板列表，非空时生效
+:::
+::::
+
+#### 公共作息模板（publicSchedule）
+
+:::: field-group
+::: field @name type="string" required
+公共作息名称，如"夏季作息"
+:::
+
+::: field @startDate type="string" required
+生效起始日期（格式：`YYYY-MM-DD`）
+:::
+
+::: field @endDate type="string" required
+生效结束日期（格式：`YYYY-MM-DD`）
+:::
+
+::: field @defaultClassDuration type="int" optional default="45"
+该公共作息下的单节时长（单位：分钟）
+:::
+
+::: field @defaultBreakDuration type="int" optional default="10"
+该公共作息下的休息时长（单位：分钟）
+:::
+
+::: field @timeSlots type="timeSlots[]" required
+该公共作息对应的节次时间点列表。通过 `saveComboSchedule` 导入时可只提供部分节次，其余节次自动由基础时间段补齐
+:::
+::::
+
 ::: tip
-- [源代码定义位置](https://github.com/ShiGuangSchedule/shiguangschedule/blob/main/app/src/main/java/com/ShiGuangSchedule/shiguangschedule/data/repository/CourseImportExport.kt)
+- [数据结构定义位置](https://github.com/ShiGuangSchedule/shiguangschedule/blob/main/shared/src/commonMain/kotlin/com/xingheyuzhuan/shiguangschedule/data/model/CourseImportExport.kt)
+- [桥接实现位置](https://github.com/ShiGuangSchedule/shiguangschedule/blob/main/shared/src/commonMain/kotlin/com/xingheyuzhuan/shiguangschedule/ui/schoolselection/web/WebBridgeHandler.kt)
 - [测试 js 代码](https://github.com/ShiGuangSchedule/shiguang_Tester/blob/main/CourseImporterTestTool/school.js)
 :::
 
-## Android 桥接 API 详解
+## 桥接 API 详解
 
-> 通过全局对象 **`window.AndroidBridgePromise`**（用于**异步**交互）和 **`AndroidBridge`**（用于**同步**操作）来提供 `js` 与原生功能的交互能力。
+> 通过全局对象 **`window.shiguangBridgePromise`**（用于**异步**交互）和 **`window.shiguangBridge`**（用于**同步**操作）提供 `js` 与原生功能的交互能力，Android WebView、iOS WKWebView 与 Desktop 端均支持。
+>
+> 旧版名称 `window.AndroidBridgePromise` / `window.AndroidBridge` 仍作为别名保留，可继续使用；下文示例沿用旧名称，新适配建议使用新名称。
 
-::: warning
-所有涉及到用户界面交互或数据保存的调用都应该是**异步**的，使用 `window.AndroidBridgePromise` 并配合 `await` 关键字编写适配代码。
+::: tip
+执行导入前，应用会先让用户选择导入目标课表，`saveImportedCourses`、`savePresetTimeSlots`、`saveCourseConfig`、`saveComboSchedule` 均写入该课表。
 :::
 
-### 异步交互 API (`window.AndroidBridgePromise`)
+::: warning
+所有涉及到用户界面交互或数据保存的调用都应该是**异步**的，使用 `window.shiguangBridgePromise` 并配合 `await` 关键字编写适配代码。
+:::
+
+### 异步交互 API (`window.shiguangBridgePromise`)
 
 这些方法会阻塞 JS 的执行，直到用户在原生 Compose UI 上完成操作或原生逻辑执行完毕，并返回一个 Promise。
 
@@ -188,7 +245,7 @@ createTime: 2026/03/04 20:23:00
 - **参数:**
     - `title` (String): 弹窗标题。
     - `content` (String): 弹窗内容。
-    - `confirmText` (String): 确认按钮的文本。
+    - `confirmText` (String, 可选): 确认按钮的文本，默认“确定”。
 - **返回值 (Promise):**
     - `true`: 用户点击了确认按钮。
     - `false`: 用户取消或关闭了弹窗。
@@ -218,8 +275,8 @@ async function promptUserToStart() {
 - **参数:**
     - `title` (String): 弹窗标题。
     - `tip` (String): 输入框的提示文本。
-    - `defaultText` (String): 输入框的默认文本。
-    - `validatorJsFunction` (String): **全局作用域**中定义的验证函数名称。
+    - `defaultText` (String, 可选): 输入框的默认文本，省略时为空字符串。
+    - `validatorJsFunction` (String, 可选): **全局作用域**中定义的验证函数名称，省略时不校验。
 - **返回值 (Promise):**
     - 用户输入的内容 (String)。
     - `null`: 用户取消了输入。
@@ -260,7 +317,7 @@ async function getAcademicYear() {
 
 - **参数:**
     - `title` (String): 弹窗标题。
-    - `itemsJsonString` (String): 选项列表的 **JSON 字符串**，例如 `["选项1", "选项2"]`。
+    - `itemsJsonString` (String | Array): 选项列表，可传入字符串数组或对应的 **JSON 字符串**（底层会自动转换为 JSON 字符串），例如 `["选项1", "选项2"]`。
     - `defaultSelectedIndex` (Int): 默认选中项的索引（从 0 开始），`-1` 表示不选中。
 - **返回值 (Promise):**
     - 用户选择的选项索引 (Int, $\ge 0$)。
@@ -286,10 +343,11 @@ async function selectSemester() {
 将解析完成的课程数据提交给应用保存。
 
 - **参数:**
-    - `coursesJsonString` (String): 包含所有课程数据的 **JSON 字符串**（需符合 1.1 节定义的结构）。
+    - `coursesJsonString` (String): 包含所有课程数据的 **JSON 字符串**（需符合“课程表（courses）”定义的结构）。
 - **返回值 (Promise):**
     - `true`: 课程导入成功。
     - 抛出 Error: 导入失败。
+- **注意:** 该接口会强制忽略并清空每门课程的 `color` 与 `remark` 字段，颜色由应用自动分配。
 
 **示例：**
 
@@ -311,7 +369,7 @@ async function saveCourses(parsedCourses) {
 将解析完成的预设时间段数据提交给应用保存。
 
 - **参数:**
-    - `timeSlotsJsonString` (String): 包含所有时间段数据的 **JSON 字符串**（需符合 1.2 节定义的结构）。
+    - `timeSlotsJsonString` (String): 包含所有时间段数据的 **JSON 字符串**（需符合“时间表（timeSlots）”定义的结构）。
 - **返回值 (Promise):**
     - `true`: 时间段导入成功。
     - 抛出 Error: 导入失败。
@@ -332,12 +390,60 @@ async function importPresetTimeSlots() {
 }
 ```
 
+::: tip
+该接口会强制忽略并清空每个时间段的 `alias`。若需要导入多套公共作息，请在本接口成功后调用 `saveComboSchedule`。
+:::
+
+#### 提交组合作息数据：`saveComboSchedule(comboScheduleJsonString)`
+
+将解析完成的组合作息方案（多套公共作息按日期段生效）提交给应用保存。
+
+- **参数:**
+    - `comboScheduleJsonString` (String | Object): 组合作息数据的 **JSON 字符串**（需符合“组合作息（comboSchedule）”定义的结构），也支持直接传入对象。
+- **返回值 (Promise):**
+    - `true`: 组合作息导入成功。
+    - 抛出 Error: 导入失败。
+- **调用约束:**
+    - 必须先成功调用 `savePresetTimeSlots`，以其作为基础节次骨架；模板中未传入的节次会自动用基础时间段补齐，超出基础节次数量的条目会被丢弃，`alias` 会被忽略。
+    - 成功调用 `saveComboSchedule` 后，再次调用 `savePresetTimeSlots` 会被拒绝，避免覆盖作息方案绑定状态。
+
+**示例：**
+
+```javascript
+async function importComboSchedule() {
+    const comboSchedule = {
+        name: "夏季/冬季作息",
+        publicSchedules: [
+            {
+                name: "夏季作息",
+                startDate: "2026-05-01",
+                endDate: "2026-09-30",
+                defaultClassDuration: 45,
+                defaultBreakDuration: 10,
+                timeSlots: [
+                    { number: 1, startTime: "08:00", endTime: "08:45" }
+                    // 其余节次可省略，由基础时间段自动补齐
+                ]
+            }
+        ]
+    };
+    try {
+        await window.AndroidBridgePromise.saveComboSchedule(JSON.stringify(comboSchedule));
+        AndroidBridge.showToast("作息方案导入成功！");
+        return true;
+    } catch (error) {
+        AndroidBridge.showToast("作息方案导入失败: " + error.message);
+        return false;
+    }
+}
+```
+
 #### 提交课表配置数据：`saveCourseConfig(configJsonString)`
 
 将解析完成的课表配置数据（如学期开始日期、总周数等）提交给应用保存。
 
 - **参数:**
-    - `configJsonString` (String): 包含课表配置数据的 **JSON 字符串**（需符合 1.3 节定义的结构）。
+    - `configJsonString` (String): 包含课表配置数据的 **JSON 字符串**（需符合“配置（config）”定义的结构）。
 - **返回值 (Promise):**
     - `true`: 配置导入成功。
     - 抛出 Error: 导入失败。
@@ -363,13 +469,13 @@ async function saveConfig() {
 }
 ```
 
-### 同步辅助 API (`AndroidBridge`)
+### 同步辅助 API (`window.shiguangBridge`)
 
 这些方法是同步调用，不会阻塞 JS 流程，主要用于即时反馈或通知。
 
 #### 显示 Toast 消息：`AndroidBridge.showToast(message)`
 
-在 Android 底部短暂显示一条提示信息。
+在应用内短暂显示一条提示信息。
 
 - **参数:** `message` (String)。
 
@@ -397,7 +503,8 @@ AndroidBridge.notifyTaskCompletion();
 部分教务系统在应用内 WebView 中无法正常显示页面，原因是 Android System WebView 会自动在请求头中添加 `X-Requested-With` 字段（值为应用包名），一些教务系统检测到此字段后拒绝返回正常内容。
 
 ::: tip 解决方案
-放弃直接从页面 HTML 提取数据的方案，改用 `Fetch API` 发送请求获取课程数据。这些网站虽显示异常，但登录 Cookie 通常是完整的，只要能找到对应的请求接口，即可通过 `Fetch API` 获取数据（JSON 或 HTML 片段）。
+- 在 WebView 右上角菜单中切换为**电脑模式**：该模式下请求会经由拦截器转发，自动移除 `X-Requested-With` 等易被识别为 WebView 的请求头，并接管 XHR / Fetch / 表单 POST 请求。
+- 或者放弃直接从页面 HTML 提取数据的方案，改用 `Fetch API` 发送请求获取课程数据。这些网站虽显示异常，但登录 Cookie 通常是完整的，只要能找到对应的请求接口，即可通过 `Fetch API` 获取数据（JSON 或 HTML 片段）。
 :::
 
 目前已知存在此问题的教务系统及适配参考：

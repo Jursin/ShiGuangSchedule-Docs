@@ -8,8 +8,9 @@ createTime: 2026/03/04 20:22:50
 ## 环境要求
 
 - Android Studio
-- JDK 21
-- Android SDK
+- JDK 25
+- Android SDK（compileSdk 37 / minSdk 26）
+- Xcode（iOS 构建）
 
 ## 项目结构
 
@@ -22,39 +23,44 @@ createTime: 2026/03/04 20:22:50
 - shiguangschedule
   - **androidApp/** # Android 平台入口
     - src/main/kotlin/com/xingheyuzhuan/shiguangschedule
-      - **MainActivity.kt** — Compose 主入口，EdgeToEdge，Koin Application
+      - **MainActivity.kt** — Compose 主入口，EdgeToEdge
       - **MyApplication.kt** — Koin Application 初始化
       - data/sync/ # Android 平台数据同步实现
       - service/ # 后台服务（课程提醒、勿扰模式）
-      - widget/ # 桌面小组件
+      - widget/ # 桌面小组件（原生 RemoteViews 实现）
     - build.gradle.kts
   - **shared/** # 跨平台共享模块（核心业务逻辑）
     - src/commonMain/kotlin/com/xingheyuzhuan/shiguangschedule
       - **App.kt** — 共享 Compose 入口
       - **Navigation.kt** — Navigation3 导航定义
       - data/ # 数据层
-        - api/ # 网络请求（节假日、WebDAV）
-        - db/ # Room 数据库（MainAppDatabase）
+        - api/ # 网络请求（节假日、WebDAV 等）
+        - db/ # Room 3.0 数据库（MainAppDatabase、WidgetDatabase）
         - di/ # Koin 依赖注入模块
-        - model/ # 数据模型
+        - model/ # 数据模型（含 CourseImportExport 导入导出结构）
         - repository/ # 数据仓库
         - sync/ # 数据同步逻辑
       - navigation/ # 导航路由定义
-      - tool/ # 工具类（ICS 导出、日历账户管理、加密、Zip、更新等）
+      - tool/ # 工具类（ICS/日历导出、加密、Zip、更新等）
       - ui/ # UI 层
-        - components/ # 通用组件（ImageCropper, ColorPicker...）
+        - components/ # 通用组件（ImageCropper、颜色选择器...）
         - schedule/ # 课表页面
         - today/ # 今日课表
         - settings/ # 设置页面
-        - schoolselection/ # 教务导入
+        - schoolselection/ # 教务导入（web/ 下为 WebView 与 JS 桥接）
         - theme/ # 主题配色
+    - src/commonMain/proto/ # Wire 协议定义（学校索引、小组件快照等）
+    - src/commonMain/composeResources/ # Compose 资源与离线适配资源 zip
     - src/androidMain/ # Android 平台特定代码
-    - src/jvmMain/ # Desktop (JVM) 平台特定代码
+    - src/jvmMain/ # Desktop (JVM) 平台特定代码（含浏览器扩展桥接服务）
     - src/iosMain/ # iOS 平台特定代码
-    - assets/offline_repo/ # 离线适配资源
+    - assets/offline_repo/ # 离线适配资源源文件
     - schemas/ # Room 数据库 Schema 导出
     - build.gradle.kts
   - **desktopApp/** # Desktop (JVM) 平台入口
+    - src/main/kotlin/ # 桌面端入口
+    - graalvm/ # GraalVM Native Image 元数据
+    - icons/ # 各平台图标
     - build.gradle.kts
   - **iosApp/** # iOS 平台入口（Xcode 项目）
     - iosApp.xcodeproj/
@@ -83,8 +89,8 @@ createTime: 2026/03/04 20:22:50
 | 源集 | 目标平台 | 说明 |
 |------|----------|------|
 | `commonMain` | 全平台 | 共享业务逻辑、UI、数据层 |
-| `androidMain` | Android | Android 特定实现（SQLite Framework、Ktor CIO） |
-| `jvmMain` | Desktop (JVM) | Desktop 特定实现（SQLite Bundled、Ktor CIO） |
+| `androidMain` | Android | Android 特定实现（SQLite Framework、Ktor OkHttp、Android WebView） |
+| `jvmMain` | Desktop (JVM) | Desktop 特定实现（SQLite Bundled、Ktor OkHttp、Ktor Server 浏览器扩展桥接） |
 | `iosMain` | iOS | iOS 特定实现（SQLite Framework、Ktor Darwin） |
 
 ## 开发者模式
@@ -97,14 +103,19 @@ createTime: 2026/03/04 20:22:50
 # Android Debug
 ./gradlew :androidApp:assembleDebug
 
-# Android Release
+# Android Release（需配置签名，见下文）
 ./gradlew :androidApp:assembleRelease
 
 # Desktop (JVM) 运行
 ./gradlew :desktopApp:run
 
-# Desktop (JVM) 打包
-./gradlew :desktopApp:package
+# Desktop (JVM) 常规打包（当前平台安装包）
+./gradlew :desktopApp:packageDistributionForCurrentOS
+
+# Desktop (JVM) GraalVM 原生镜像打包（按平台选择）
+./gradlew :desktopApp:packageGraalvmNsis :desktopApp:packageGraalvmPortable  # Windows
+./gradlew :desktopApp:packageGraalvmDmg                                      # macOS
+./gradlew :desktopApp:packageGraalvmDeb :desktopApp:packageGraalvmRpm :desktopApp:packageGraalvmAppImage  # Linux
 ```
 
 ## ABI 分包
@@ -115,36 +126,21 @@ Android 构建产物按 CPU 架构分包：
 - `armeabi-v7a`
 - `x86_64`
 
-APK 命名格式：`shiguangschedule-v{version}-{abi}-{buildType}.apk`
+APK 命名格式：`shiguangschedule-v{version}-android-{abi}-{buildType}.apk`
 
 ## 签名文件配置
 
-正式版发布前需在 `androidApp/build.gradle.kts` 中配置签名信息。项目当前 release 构建类型默认使用 debug 签名，发布时应替换为正式签名：
+`androidApp/build.gradle.kts` 中未内置正式签名配置，release 构建默认不签名。发布构建通过 Gradle 注入签名参数（CI 在 `Release-Signing` 环境中使用 secrets 注入密钥文件与密码）：
 
-```kotlin
-android {
-    signingConfigs {
-        create("release") {
-            storeFile = file("keystore.jks")
-            storePassword = "your-store-password"
-            keyAlias = "your-key-alias"
-            keyPassword = "your-key-password"
-        }
-    }
-
-    buildTypes {
-        release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-            signingConfig = signingConfigs.getByName("release")
-        }
-    }
-}
+```bash
+./gradlew :androidApp:assembleRelease \
+  -Pandroid.injected.signing.store.file=/path/to/release.jks \
+  -Pandroid.injected.signing.store.password=your-store-password \
+  -Pandroid.injected.signing.key.alias=your-key-alias \
+  -Pandroid.injected.signing.key.password=your-key-password
 ```
+
+也可以在 `androidApp/build.gradle.kts` 中自行添加 `signingConfigs` 并配置到 `buildTypes.release`。当前 release 构建通过 `optimization { enable = true }` 启用代码优化与资源压缩。
 
 签名文件（`.jks` / `.keystore`）应妥善保管，建议：
 
@@ -153,13 +149,14 @@ android {
 
 ## 测试
 
-```bash
-# 运行 shared 模块单元测试
-./gradlew :shared:desktopTest
+当前仓库尚未包含测试源码目录，`shared` 模块已配置 `commonTest`（kotlin-test）依赖及 Android Host Test。新增测试可放在 `shared/src/commonTest`：
 
-# 运行 Android 插桩测试
-./gradlew :androidApp:connectedDebugAndroidTest
+```bash
+# 运行 shared 模块 JVM 测试
+./gradlew :shared:jvmTest
 ```
+
+Android 插桩测试当前未配置，如需添加需在 `androidApp` 中补充对应依赖与 `src/androidTest` 源码。
 
 ## 参与贡献
 
