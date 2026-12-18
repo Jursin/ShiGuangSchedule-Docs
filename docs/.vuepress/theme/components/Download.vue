@@ -234,7 +234,7 @@ onMounted(() => {
     <div v-else-if="currentRelease" class="release-info">
       <!-- 版本信息头部 -->
       <div class="release-header">
-        <img src="/icon-prod.png" alt="拾光课程表" class="version-icon">
+        <img src="/logo.png" alt="拾光课程表" class="version-icon">
         <h1 class="title">下载拾光课程表</h1>
         <div class="release-title-row">
           <Icon name="octicon:tag-16" size="1.4em" />
@@ -528,7 +528,7 @@ onMounted(() => {
   padding: 3px 10px;
   border-radius: 20px;
   font-size: 0.875rem;
-  background: #83d0da50;
+  background: var(--vp-c-brand-soft);
   color: var(--vp-c-text-1);
 }
 

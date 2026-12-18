@@ -9,6 +9,65 @@ aside: false
 externalLinkIcon: false
 ---
 
+## [v2.2.0](https://github.com/ShiGuangSchedule/shiguangschedule/releases/tag/v2.2.0) <Badge type="tip" text="2026-12-15" />
+
+### ✨ 新增功能 (Features)
+
+- 引入桌面端浏览器扩展详情弹窗与顶栏入口
+- 引入课表顶栏快捷切周与日期跳转功能，优化浮动会话状态管理
+- 引入日历自动同步机制与同步服务设置
+- 引入 CalDAV 同步与独立日历服务页面，重构日历导出与系统日历写入架构
+- 引入自动模式时间偏移与开机闹钟恢复，重构通知调度与设置组件
+- 引入浏览器插件桥接机制与设置界面，支持 WebSocket 通信、握手鉴权与适配器代码推送
+- 引入跨平台路由分发机制与各平台专属页面标记接口，实现 Android、iOS 及桌面端特有界面的扩展支持
+- 引入开机自启动支持，托盘新增自启动菜单项并适配后台静默启动机制
+- 引入桌面端课程通知与原生打包分发配置，完善多平台图标、安装程序与运行时日志支持
+- 引入 FileKit 替代 AWT 文件选择器，新增文件拖拽导入支持
+- 引入系统托盘支持，重构 Toast 浮窗机制与语言动态响应
+- 引入矢量应用图标与单色图标支持，为桌面端配置独立菜单 Logo
+- 新增桌面端 Toast 消息浮窗，支持动态图标背景与主题响应，重构版本信息注入
+- 引入 Nucleus 框架重构桌面端窗口装饰与打包配置，完善跨平台深色模式与语言设置
+
+### 🐛 Bug 修复 (Bug Fixes)
+
+- 补充 GraalVM 静态分析反射元数据，适配 DataStore 与 Kotlin 集合
+- 适配桌面端窗口控件内边距，优化标题栏布局
+- 为周课表界面添加默认背景 Surface 组件，确保主题背景正确渲染
+- 修复周次选择器单双周标签误选中问题 (#173)
+- 修复课程详情弹窗图标与首行文本纵向未对齐问题 (#172)
+
+### 💡 功能与体验优化 (Improvements)
+
+- 优化 WebDAV 与 CalDAV 配置管理、UI 表单校验及桌面端窗口状态持久化，补充 GraalVM 反射元数据
+- 引入桌面端窗口状态持久化与显示逻辑优化
+
+### 🚀 性能与代码改进 (Improvements)
+
+- 引入 Protobuf 与 JSON-RPC 重构浏览器插件通信协议
+- 引入显式 ScheduleUiState 重构周课表加载与初始化流程，集成 Android 12+ 原生启动屏并优化导航指示器渲染
+- 基于 Koin 重构图片裁剪能力架构，并接入 kmp-zip 实现 iOS 端 Zip 压缩支持
+- 升级 Material 3 Expressive 组件架构，重构设置项分组规范并引入下拉选择菜单
+- 基于 FileKit 重构跨平台文件管理与分享架构，优化数据库路径依赖注入
+- 引入 Koin 多平台能力桥接架构，重构动态取色与 WebView 组件，扩展桌面端系统强调色支持
+- 更新桌面端托盘图标与应用图标资源
+- 重构自适应导航架构，引入胶囊导航栏并支持手势拖动切换，全面优化各页面布局内边距与滚动适配
+- 重构导航架构引入多栈导航支持，基于 Navigation 3 优化页面注册与路由分发
+- 重构贡献者界面，采用 Settings 组件统一列表样式，并优化窗口内边距适配
+- 使用通用设置组件重构备份、更多与快捷操作界面，统一卡片布局并更新仓库地址
+- 全面更新应用 Logo 与图标资源，优化开发者模式徽标展示
+- 重构学校选择列表 UI，抽离字母索引组件并优化 Edge-to-Edge 适配
+- 引入统一的设置分组组件库并重构各端设置页面，优化 Scaffold 边距下发与 Android 导航栏适配
+- 将 Android 专属应用设置独立拆分至专用模型与仓库并实现旧数据迁移，重构通知设置页面及权限动态交互逻辑
+- 引入多平台 DataStore 集中管理应用配置，将 JVM 本地化设置从 properties 迁移至 DataStore，并优化桌面端标准输出日志重定向与 Koin 注解配置
+- 引入 rememberUpdatedState 优化 ScheduleGrid 组件的 actions 回调引用，避免闭包陈旧与副作用重复触发
+- 引入 AppStorage 统一管理 SecureCrypto 密钥存储路径，优化密钥缓存与 KeyStore 安全写入机制
+- 升级 Compose Multiplatform 及核心依赖版本，优化 Web 桥接协议 prompt 校验器动态解析逻辑
+- 引入 DesktopAppController 统一管理桌面端窗口生命周期与托盘通知交互，重构备份协议版本字段为 schemaVersion，优化桌面端打包配置
+- 引入 Web 适配脚本包装函数，实现 IIFE 沙箱隔离与异常捕获机制，优化脚本执行稳定性
+- 引入 GraalVM 原生镜像配置与反射元数据，调整桌面端版本号注入方式并精简 Android 构建配置
+- 统一跨平台判断机制，引入 TargetPlatform 与 PlatformEnvironment 替代分散的平台属性，优化导航动画与桌面端构建配置
+- 优化大屏导航过渡动画与 BottomSheet 状态管理，添加课表加载占位过渡
+
 ## [v2.1.0](https://github.com/ShiGuangSchedule/shiguangschedule/releases/tag/v2.1.0) <Badge type="tip" text="2026-10-06" />
 ### ✨ 新增功能 (Features)
 - desktop平台初始支持 (#155)
